@@ -8,12 +8,15 @@ const ID = '1323659127';
   const packager = new Packager.Packager();
   packager.project = await Packager.loadProject(project.arrayBuffer);
 
+  // クラウド変数
   packager.options.projectId = ID;
   packager.options.cloudVariables.mode = 'ws';
   packager.options.cloudVariables.cloudHost = 'wss://clouddata.turbowarp.org';
 
+  // 緑の旗を押さずに自動で開始
   packager.options.autoplay = true;
 
+  // ユーザー名: player + 7桁（初回に作ってブラウザに保存）
   packager.options.custom.js = `
     let name;
     try { name = localStorage.getItem('shobon-username'); } catch (e) {}
@@ -22,6 +25,72 @@ const ID = '1323659127';
       try { localStorage.setItem('shobon-username', name); } catch (e) {}
     }
     window.scaffolding.setUsername(name);
+  `;
+
+  // ローカル保存（local request / local response）
+  packager.options.custom.js += `
+    {
+      const vm = window.scaffolding.vm;
+      const KEY = 'shobon-save';
+      const SALT = 'change-this-text-8fK2qLx9';
+
+      // 改ざん検出用の値
+      const sign = (text) => {
+        let h = 2166136261;
+        for (const c of SALT + text + SALT) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+        return (h >>> 0).toString(16);
+      };
+      // 読めない形にして保存する
+      const write = (obj) => {
+        const text = btoa(encodeURIComponent(JSON.stringify(obj)));
+        localStorage.setItem(KEY, text + '.' + sign(text));
+      };
+      // 書き換えられていたら null を返す
+      const read = () => {
+        const raw = localStorage.getItem(KEY);
+        if (raw === null) return {};
+        const [text, signature] = raw.split('.');
+        if (sign(text) !== signature) return null;
+        return JSON.parse(decodeURIComponent(atob(text)));
+      };
+
+      setInterval(() => {
+        const stage = vm.runtime.getTargetForStage();
+        if (!stage) return;
+        const request = stage.lookupVariableByNameAndType('local request', '');
+        const response = stage.lookupVariableByNameAndType('local response', '');
+        const data = stage.lookupVariableByNameAndType('local data', 'list');
+        const keys = stage.lookupVariableByNameAndType('local data text', 'list');
+        if (!request || !response || !data || !keys || request.value === '') return;
+
+        try {
+          const body = JSON.parse(request.value);
+          const saved = read();
+          if (body.requestType === 'GET' && saved) {
+            keys.value = Object.keys(saved);
+            data.value = Object.values(saved);
+            keys._monitorUpToDate = false;
+            data._monitorUpToDate = false;
+            response.value = 'get_successful';
+          } else if (body.requestType === 'SAVE') {
+            const next = saved || {}; // 改ざんされたデータは捨てる
+            for (const key of Object.keys(body)) {
+              if (key === 'requestType') continue;
+              const value = body[key];
+              next[key] = typeof value === 'object' ? JSON.stringify(value) : value;
+            }
+            write(next);
+            response.value = 'save_successful';
+          } else {
+            response.value = 'failure';
+          }
+        } catch (e) {
+          console.error(e);
+          response.value = 'failure';
+        }
+        request.value = '';
+      }, 50);
+    }
   `;
 
   const result = await packager.package();
