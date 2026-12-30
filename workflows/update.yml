@@ -1,0 +1,39 @@
+name: update-mirror
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        shell: bash
+        run: echo "v=$(curl -sf https://api.scratch.mit.edu/projects/123456789 | jq -r .history.modified)" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: .stamp
+          key: v-${{ steps.ver.outputs.v }}-${{ hashFiles('build.js') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          npm install @turbowarp/sbdl@7.0.0 @turbowarp/packager@3.13.0
+          node build.js
+          touch .stamp
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/deploy-pages@v4
