@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: ver
         shell: bash
-        run: echo "v=$(curl -sf https://api.scratch.mit.edu/projects/123456789 | jq -r .history.modified)" >> "$GITHUB_OUTPUT"
+        run: echo "v=$(curl -sf https://api.scratch.mit.edu/projects/1323659127 | jq -r .history.modified)" >> "$GITHUB_OUTPUT"
       - id: cache
         uses: actions/cache@v4
         with:
