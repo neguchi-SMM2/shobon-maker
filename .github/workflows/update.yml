@@ -36,12 +36,6 @@ jobs:
         with:
           path: public
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/deploy-pages@v4
-      - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - if: steps.cache.outputs.cache-hit != 'true'
         run: sleep 30
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/deploy-pages@v4
