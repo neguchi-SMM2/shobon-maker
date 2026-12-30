@@ -16,12 +16,12 @@ const ID = '1323659127';
   // 緑の旗を押さずに自動で開始
   packager.options.autoplay = true;
 
-  // ユーザー名: player + 7桁（初回に作ってブラウザに保存）
+  // ユーザー名: mir_player + 7桁（初回に作ってブラウザに保存）
   packager.options.custom.js = `
     let name;
     try { name = localStorage.getItem('shobon-username'); } catch (e) {}
-    if (!name) {
-      name = 'player' + String(Math.floor(Math.random() * 10000000)).padStart(7, '0');
+    if (!name || !name.startsWith('mir_player')) {
+      name = 'mir_player' + String(Math.floor(Math.random() * 10000000)).padStart(7, '0');
       try { localStorage.setItem('shobon-username', name); } catch (e) {}
     }
     window.scaffolding.setUsername(name);
