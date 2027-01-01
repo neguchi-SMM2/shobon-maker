@@ -8,15 +8,12 @@ const ID = '1323659127';
   const packager = new Packager.Packager();
   packager.project = await Packager.loadProject(project.arrayBuffer);
 
-  // クラウド変数
   packager.options.projectId = ID;
   packager.options.cloudVariables.mode = 'ws';
   packager.options.cloudVariables.cloudHost = 'wss://clouddata.turbowarp.org';
 
-  // 緑の旗を押さずに自動で開始
   packager.options.autoplay = true;
 
-  // ユーザー名: mir_player + 7桁（初回に作ってブラウザに保存）
   packager.options.custom.js = `
     let name;
     try { name = localStorage.getItem('shobon-username'); } catch (e) {}
@@ -27,25 +24,21 @@ const ID = '1323659127';
     window.scaffolding.setUsername(name);
   `;
 
-  // ローカル保存（local request / local response）
   packager.options.custom.js += `
     {
       const vm = window.scaffolding.vm;
       const KEY = 'shobon-save';
       const SALT = 'change-this-text-8fK2qLx9';
 
-      // 改ざん検出用の値
       const sign = (text) => {
         let h = 2166136261;
         for (const c of SALT + text + SALT) h = Math.imul(h ^ c.codePointAt(0), 16777619);
         return (h >>> 0).toString(16);
       };
-      // 読めない形にして保存する
       const write = (obj) => {
         const text = btoa(encodeURIComponent(JSON.stringify(obj)));
         localStorage.setItem(KEY, text + '.' + sign(text));
       };
-      // 書き換えられていたら null を返す
       const read = () => {
         const raw = localStorage.getItem(KEY);
         if (raw === null) return {};
@@ -73,7 +66,7 @@ const ID = '1323659127';
             data._monitorUpToDate = false;
             response.value = 'get_successful';
           } else if (body.requestType === 'SAVE') {
-            const next = saved || {}; // 改ざんされたデータは捨てる
+            const next = saved || {};
             for (const key of Object.keys(body)) {
               if (key === 'requestType') continue;
               const value = body[key];
@@ -92,6 +85,13 @@ const ID = '1323659127';
       }, 50);
     }
   `;
+
+  packager.options.appearance.background = '#1e3a5f';
+  packager.options.appearance.foreground = '#ffffff';
+  packager.options.appearance.accent = '#ffffff';
+  packager.options.loadingScreen.image = new Packager.Image('image/png', fs.readFileSync('logo.png'));
+  packager.options.loadingScreen.text = 'しょぼんめーかーをよみこみ中...';
+  packager.options.custom.css = '.loading-image img { max-width: 90vw; height: auto; }';
 
   const result = await packager.package();
   fs.mkdirSync('public', { recursive: true });
