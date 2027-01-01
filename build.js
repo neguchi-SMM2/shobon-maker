@@ -37,7 +37,8 @@ const ID = '1323659127';
       };
       const write = (obj) => {
         const text = btoa(encodeURIComponent(JSON.stringify(obj)));
-        localStorage.setItem(KEY, text + '.' + sign(text));
+        last = text + '.' + sign(text);
+        localStorage.setItem(KEY, last);
       };
       const read = () => {
         const raw = localStorage.getItem(KEY);
@@ -47,7 +48,18 @@ const ID = '1323659127';
         return JSON.parse(decodeURIComponent(atob(text)));
       };
 
+      let last = localStorage.getItem(KEY);
+      const guard = () => {
+        const now = localStorage.getItem(KEY);
+        if (now === last) return;
+        const [text, signature] = (now || '').split('.');
+        if (now && sign(text) === signature) last = now;
+        else if (last === null) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, last);
+      };
+
       setInterval(() => {
+        try { guard(); } catch (e) {}
         const stage = vm.runtime.getTargetForStage();
         if (!stage) return;
         const request = stage.lookupVariableByNameAndType('local request', '');
@@ -58,6 +70,7 @@ const ID = '1323659127';
 
         try {
           const body = JSON.parse(request.value);
+          if (body.requestType === 'SAVE' && response.value !== '') return;
           const saved = read();
           if (body.requestType === 'GET' && saved) {
             keys.value = Object.keys(saved);
