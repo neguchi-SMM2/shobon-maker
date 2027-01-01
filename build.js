@@ -91,7 +91,12 @@ const ID = '1323659127';
   packager.options.appearance.accent = '#ffffff';
   packager.options.loadingScreen.image = new Packager.Image('image/png', fs.readFileSync('logo.png'));
   packager.options.loadingScreen.text = 'しょぼんめーかーをよみこみ中...';
-  packager.options.custom.css = '.loading-image img { max-width: 90vw; height: auto; }';
+  packager.options.custom.css = `
+    .loading-image { order: 1; }
+    .loading-image img { max-width: 90vw; height: auto; }
+    .loading-text { order: 2; font-size: 18px; margin: 0 0 16px; }
+    .progress-bar-outer { order: 3; }
+  `;
 
   const result = await packager.package();
   fs.mkdirSync('public', { recursive: true });
